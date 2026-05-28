@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BX Traders — Prop Trading</title>
+<link rel="icon" type="image/png" href="img/bull-market.png"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --ink:#0B0C10;
+  --ink2:#12131A;
+  --surface:#16171F;
+  --card:#1C1D27;
+  --line:rgba(255,255,255,0.07);
+  --line2:rgba(255,255,255,0.14);
+  --accent:#2463FF;
+  --accent2:#4F84FF;
+  --accent-glow:rgba(36,99,255,0.25);
+  --green:#00D68F;
+  --gold:#FFBC2E;
+  --text:#EDF0FA;
+  --muted:rgba(180,190,220,0.45);
+  --muted2:rgba(180,190,220,0.7);
+  --font-display:"Syne",sans-serif;
+  --font-body:"DM Sans",sans-serif;
+}
+html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased;}
+body{background:var(--ink);color:var(--text);font-family:var(--font-body);overflow-x:hidden;}
+
+/* ── CANVAS BG ── */
+#bgCanvas{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55;}
+
+/* ── NAV ── */
+nav{position:fixed;top:0;left:0;right:0;z-index:200;height:72px;display:flex;align-items:center;padding:0 clamp(16px,4vw,56px);gap:28px;background:rgba(11,12,16,0.75);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-bottom:1px solid var(--line);}
+.nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none;flex-shrink:0;}
+/* LOGO MAIOR */
+.nav-logo img{height:clamp(52px,7vw,80px);object-fit:contain;}
+.nav-logo-text{font-family:var(--font-display);font-size:clamp(18px,2.5vw,24px);font-weight:800;color:#fff;letter-spacing:1px;}
+.nav-links{display:flex;align-items:center;gap:24px;flex:1;justify-content:center;}
+.nav-links a{font-family:var(--font-body);font-size:13px;font-weight:500;color:var(--muted);text-decoration:none;letter-spacing:.3px;transition:color .2s;white-space:nowrap;}
+.nav-links a:hover{color:var(--text);}
+.nav-right{display:flex;align-items:center;gap:10px;flex-shrink:0;}
+
+/* Language selector */
+.lang-selector{position:relative;}
+.lang-btn{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;border:1px solid var(--line2);background:rgba(255,255,255,0.04);cursor:pointer;font-family:var(--font-body);font-size:12px;font-weight:500;color:var(--muted2);transition:all .2s;white-space:nowrap;}
+.lang-btn:hover{background:rgba(255,255,255,0.08);color:var(--text);}
+.lang-flag{font-size:14px;}
+.lang-dropdown{position:absolute;top:calc(100% + 6px);right:0;background:var(--card);border:1px solid var(--line2);border-radius:10px;overflow:hidden;min-width:140px;opacity:0;pointer-events:none;transform:translateY(-4px);transition:all .2s;z-index:300;}
+.lang-dropdown.open{opacity:1;pointer-events:all;transform:translateY(0);}
+.lang-option{display:flex;align-items:center;gap:8px;padding:10px 14px;cursor:pointer;font-family:var(--font-body);font-size:13px;color:var(--muted2);transition:background .15s;}
+.lang-option:hover{background:rgba(255,255,255,0.06);color:var(--text);}
+.lang-option.active{color:var(--accent2);}
+
+.btn-outline{padding:8px 20px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--muted2);font-family:var(--font-body);font-size:13px;font-weight:500;cursor:pointer;text-decoration:none;transition:all .2s;white-space:nowrap;}
+.btn-outline:hover{border-color:var(--accent2);color:var(--text);}
+.btn-cta{padding:8px 22px;border-radius:8px;border:none;background:var(--accent);color:#fff;font-family:var(--font-display);font-size:13px;font-weight:700;letter-spacing:.5px;cursor:pointer;text-decoration:none;transition:all .2s;white-space:nowrap;box-shadow:0 0 20px var(--accent-glow);}
+.btn-cta:hover{background:var(--accent2);box-shadow:0 0 32px rgba(36,99,255,0.4);transform:translateY(-1px);}
+
+/* Mobile toggle */
+.nav-toggle{display:none;flex-direction:column;gap:5px;padding:8px;cursor:pointer;background:none;border:none;}
+.nav-toggle span{width:22px;height:1.5px;background:var(--text);display:block;transition:.3s;}
+.nav-toggle.open span:nth-child(1){transform:rotate(45deg) translate(4px,4px);}
+.nav-toggle.open span:nth-child(2){opacity:0;}
+.nav-toggle.open span:nth-child(3){transform:rotate(-45deg) translate(4px,-4px);}
+
+@media(max-width:900px){
+  nav{height:68px;gap:16px;}
+  .nav-links{display:none;position:fixed;top:68px;inset-inline:0;flex-direction:column;background:var(--ink2);padding:24px;border-bottom:1px solid var(--line);gap:20px;z-index:199;}
+  .nav-links.open{display:flex;}
+  .nav-toggle{display:flex;}
+  .nav-right .btn-outline{display:none;}
+  .nav-right .btn-cta{padding:7px 14px;font-size:12px;}
+}
+@media(max-width:480px){
+  .nav-logo img{height:44px;}
+  .nav-logo-text{font-size:16px;}
+  .nav-right .btn-cta{display:none;}
+}
+
+/* ── HERO ── */
+.hero{position:relative;z-index:1;min-height:100vh;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:60px;padding:100px clamp(24px,6vw,80px) 60px;max-width:1400px;margin:0 auto;}
+.hero-left{display:flex;flex-direction:column;gap:28px;}
+.hero-chip{display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border-radius:100px;border:1px solid rgba(36,99,255,0.3);background:rgba(36,99,255,0.08);font-family:var(--font-body);font-size:11px;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent2);width:fit-content;}
+.hero-chip-dot{width:5px;height:5px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(0,214,143,0.4);}50%{box-shadow:0 0 0 5px rgba(0,214,143,0);}}
+.hero-h1{font-family:var(--font-display);font-size:clamp(36px,5.5vw,76px);font-weight:800;line-height:.95;letter-spacing:-1px;color:#fff;}
+.hero-h1 em{font-style:normal;color:var(--accent2);}
+.hero-sub{font-size:clamp(14px,1.6vw,17px);font-weight:300;color:var(--muted2);line-height:1.75;max-width:460px;}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap;}
+.hero-actions .btn-cta{padding:14px 32px;font-size:14px;}
+.hero-actions .btn-outline{padding:14px 28px;font-size:14px;}
+.hero-metrics{display:flex;gap:24px;flex-wrap:wrap;padding-top:8px;}
+.hm-item{display:flex;flex-direction:column;gap:2px;}
+.hm-val{font-family:var(--font-display);font-size:clamp(22px,3vw,28px);font-weight:800;color:#fff;}
+.hm-val span{color:var(--accent2);}
+.hm-label{font-size:11px;font-weight:400;letter-spacing:1px;text-transform:uppercase;color:var(--muted);}
+
+/* 3D Chart */
+.hero-right{position:relative;display:flex;align-items:center;justify-content:center;}
+#chart3d{width:100%;max-width:580px;height:420px;border-radius:24px;background:linear-gradient(135deg,rgba(36,99,255,0.06),rgba(79,132,255,0.03));border:1px solid var(--line2);overflow:hidden;box-shadow:0 32px 80px rgba(0,0,0,0.4),0 0 0 1px rgba(36,99,255,0.1);position:relative;}
+.chart-overlay{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 40%,rgba(11,12,16,0.6) 100%);}
+.chart-badge{position:absolute;top:20px;left:20px;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;background:rgba(0,214,143,0.12);border:1px solid rgba(0,214,143,0.25);font-family:var(--font-display);font-size:13px;font-weight:700;color:var(--green);}
+.chart-badge-live{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite;}
+.chart-stat{position:absolute;bottom:24px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:flex-end;}
+.chart-stat-val{font-family:var(--font-display);font-size:38px;font-weight:800;color:#fff;line-height:1;}
+.chart-stat-sub{font-size:13px;color:var(--green);font-weight:500;display:flex;align-items:center;gap:4px;}
+
+@media(max-width:900px){
+  .hero{grid-template-columns:1fr;gap:40px;padding:90px 24px 40px;}
+  .hero-right{order:-1;}
+  #chart3d{height:260px;max-width:100%;}
+  .chart-stat-val{font-size:28px;}
+}
+@media(max-width:480px){
+  .hero{padding:80px 16px 32px;}
+  .hero-metrics{gap:16px;}
+  .hero-actions .btn-cta,.hero-actions .btn-outline{padding:12px 22px;font-size:13px;}
+}
+
+/* ── TICKER ── */
+.ticker-bar{position:relative;z-index:1;overflow:hidden;background:var(--ink2);border-block:1px solid var(--line);padding:12px 0;}
+.ticker-track{display:flex;gap:40px;animation:ticker 30s linear infinite;white-space:nowrap;}
+.ticker-track:hover{animation-play-state:paused;}
+.ticker-item{display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.ticker-flag{font-size:16px;}
+.ticker-name{font-family:var(--font-body);font-size:13px;font-weight:500;color:var(--muted2);}
+.ticker-amount{font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--green);}
+.ticker-sep{color:var(--line2);font-size:20px;opacity:.4;}
+@keyframes ticker{0%{transform:translateX(0);}100%{transform:translateX(-50%);}}
+
+/* ── SECTION COMMON ── */
+section{position:relative;z-index:1;}
+.wrap{max-width:1200px;margin:0 auto;padding:0 clamp(16px,5vw,60px);}
+.section-pad{padding-block:clamp(60px,9vw,120px);}
+.sec-eyebrow{font-family:var(--font-body);font-size:11px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--accent2);margin-bottom:12px;display:block;}
+.sec-h2{font-family:var(--font-display);font-size:clamp(28px,4vw,52px);font-weight:800;color:#fff;letter-spacing:-.5px;line-height:1.05;margin-bottom:16px;}
+.sec-h2 em{font-style:normal;color:var(--accent2);}
+.sec-sub{font-size:clamp(13px,1.5vw,16px);color:var(--muted2);max-width:500px;line-height:1.75;font-weight:300;}
+.header-split{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:clamp(36px,6vw,64px);flex-wrap:wrap;}
+
+/* ── WHY BX ── */
+.why-bg{background:linear-gradient(180deg,var(--ink) 0%,var(--ink2) 50%,var(--ink) 100%);}
+.why-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border-radius:16px;overflow:hidden;margin-bottom:clamp(36px,6vw,60px);border:1px solid var(--line);}
+.wstat{background:var(--ink2);padding:clamp(16px,3vw,32px) clamp(12px,2vw,24px);text-align:center;}
+.wstat-n{font-family:var(--font-display);font-size:clamp(24px,4vw,44px);font-weight:800;color:#fff;}
+.wstat-n span{color:var(--accent2);}
+.wstat-l{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-top:4px;font-weight:400;}
+.why-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px;}
+.why-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,3vw,30px);position:relative;overflow:hidden;transition:border-color .25s,transform .25s;}
+.why-card:hover{border-color:rgba(36,99,255,0.35);transform:translateY(-3px);}
+.why-card::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at top left,rgba(36,99,255,0.06),transparent 60%);opacity:0;transition:opacity .3s;pointer-events:none;}
+.why-card:hover::after{opacity:1;}
+.wc-ico{width:44px;height:44px;border-radius:12px;background:rgba(36,99,255,0.12);display:flex;align-items:center;justify-content:center;margin-bottom:16px;}
+.wc-ico i{font-size:20px;color:var(--accent2);}
+.wc-title{font-family:var(--font-display);font-size:16px;font-weight:700;color:#fff;margin-bottom:8px;}
+.wc-desc{font-size:13px;color:var(--muted);line-height:1.7;font-weight:300;}
+.wc-pill{display:inline-flex;align-items:center;gap:5px;margin-top:12px;padding:4px 10px;border-radius:100px;background:rgba(0,214,143,0.08);border:1px solid rgba(0,214,143,0.18);font-size:11px;font-weight:600;color:var(--green);letter-spacing:.5px;}
+.why-trust{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+.wtrust{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;align-items:flex-start;gap:12px;}
+.wtrust-ico{width:36px;height:36px;border-radius:10px;background:rgba(36,99,255,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.wtrust-ico i{font-size:16px;color:var(--accent2);}
+.wtrust-title{font-size:12px;font-weight:700;color:#fff;margin-bottom:3px;}
+.wtrust-sub{font-size:11px;color:var(--muted);line-height:1.45;font-weight:300;}
+@media(max-width:900px){
+  .why-stats{grid-template-columns:repeat(2,1fr);}
+  .why-cards{grid-template-columns:1fr 1fr;}
+  .why-trust{grid-template-columns:repeat(2,1fr);}
+}
+@media(max-width:600px){
+  .why-cards{grid-template-columns:1fr;}
+  .why-trust{grid-template-columns:1fr;}
+}
+@media(max-width:480px){
+  .why-stats{grid-template-columns:1fr 1fr;}
+}
+
+/* ── HOW IT WORKS ── */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--line);border-radius:20px;overflow:hidden;border:1px solid var(--line);}
+.step{background:var(--card);padding:clamp(24px,4vw,44px) clamp(20px,3vw,36px);position:relative;}
+.step-n{font-family:var(--font-display);font-size:80px;font-weight:800;color:rgba(36,99,255,0.06);line-height:1;position:absolute;bottom:16px;right:24px;}
+.step-ico{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,rgba(36,99,255,0.2),rgba(79,132,255,0.1));display:flex;align-items:center;justify-content:center;margin-bottom:20px;box-shadow:0 0 0 1px rgba(36,99,255,0.2);}
+.step-ico i{font-size:22px;color:var(--accent2);}
+.step-title{font-family:var(--font-display);font-size:18px;font-weight:700;color:#fff;margin-bottom:10px;}
+.step-desc{font-size:14px;color:var(--muted);line-height:1.75;font-weight:300;}
+@media(max-width:700px){.steps{grid-template-columns:1fr;}}
+
+/* ── PLANS ── */
+.plan-tabs{display:flex;gap:6px;padding:5px;background:var(--surface);border-radius:12px;border:1px solid var(--line);width:fit-content;margin:0 auto clamp(28px,5vw,48px);}
+.ptab{padding:8px 22px;border-radius:9px;border:none;background:transparent;color:var(--muted);font-family:var(--font-body);font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;white-space:nowrap;}
+.ptab.active{background:var(--card);color:var(--text);box-shadow:0 2px 12px rgba(0,0,0,0.3);}
+.plans-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.plan-card{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;position:relative;transition:all .25s;display:flex;flex-direction:column;}
+.plan-card:hover{border-color:var(--line2);transform:translateY(-4px);box-shadow:0 24px 60px rgba(0,0,0,0.3);}
+.plan-card.featured{border-color:rgba(36,99,255,0.4);box-shadow:0 0 0 1px rgba(36,99,255,0.15),0 20px 60px rgba(36,99,255,0.08);}
+.plan-card.featured .plan-head{background:linear-gradient(135deg,rgba(36,99,255,0.12),rgba(79,132,255,0.04));}
+.plan-pop{position:absolute;top:16px;right:16px;padding:4px 10px;border-radius:100px;background:var(--accent);font-family:var(--font-display);font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#fff;}
+.plan-head{padding:clamp(18px,3vw,28px) clamp(16px,3vw,26px) clamp(14px,2vw,22px);border-bottom:1px solid var(--line);}
+.plan-tier{font-family:var(--font-body);font-size:11px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--accent2);margin-bottom:8px;}
+.plan-price{display:flex;align-items:baseline;gap:3px;margin-bottom:4px;}
+.plan-price-cur{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--muted2);}
+.plan-price-amt{font-family:var(--font-display);font-size:clamp(32px,5vw,52px);font-weight:800;color:#fff;line-height:1;}
+.plan-cap{font-size:13px;color:var(--muted);font-weight:300;}
+.plan-body{padding:clamp(14px,2vw,24px) clamp(16px,3vw,26px);flex:1;display:flex;flex-direction:column;gap:0;}
+.plan-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.04);}
+.plan-row:last-of-type{border-bottom:none;}
+.plan-row-label{font-size:13px;color:var(--muted);font-weight:300;}
+.plan-row-val{font-family:var(--font-body);font-size:13px;font-weight:600;color:var(--text);}
+.plan-row-val.g{color:var(--green);}
+.plan-foot{padding:0 clamp(16px,3vw,26px) clamp(16px,3vw,26px);}
+.plan-btn{width:100%;padding:13px;border-radius:12px;border:none;background:var(--surface);color:var(--text);font-family:var(--font-display);font-size:13px;font-weight:700;letter-spacing:.5px;cursor:pointer;transition:all .2s;border:1px solid var(--line2);}
+.plan-btn:hover{background:rgba(36,99,255,0.15);border-color:rgba(36,99,255,0.4);color:#fff;}
+.plan-card.featured .plan-btn{background:var(--accent);border-color:transparent;color:#fff;box-shadow:0 0 24px var(--accent-glow);}
+.plan-card.featured .plan-btn:hover{background:var(--accent2);}
+@media(max-width:900px){.plans-grid{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:540px){.plans-grid{grid-template-columns:1fr;max-width:380px;margin:0 auto;}}
+
+/* ── COMPARE ── */
+.compare-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.compare-table{width:100%;border-collapse:collapse;min-width:560px;}
+.compare-table thead th{padding:12px 14px;font-family:var(--font-body);font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);text-align:left;border-bottom:1px solid var(--line);}
+.compare-table tbody tr{border-bottom:1px solid rgba(255,255,255,0.04);transition:background .15s;}
+.compare-table tbody tr:hover{background:rgba(255,255,255,0.02);}
+.compare-table tbody tr:last-child{border-bottom:none;}
+.compare-table td{padding:13px 14px;font-size:13px;font-weight:400;color:var(--muted2);}
+.compare-table tr.bx td{font-weight:600;color:#fff;}
+.compare-table tr.bx td:first-child{color:var(--accent2);}
+.g{color:var(--green) !important;}
+.gold{color:var(--gold) !important;}
+
+/* ── LIVE FEED ── */
+.live-head{display:flex;align-items:center;gap:8px;margin-bottom:20px;}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite;}
+.live-label{font-family:var(--font-body);font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--green);}
+.live-feed{display:flex;flex-direction:column;gap:8px;max-width:780px;margin:0 auto;}
+.live-item{display:flex;align-items:center;gap:12px;padding:12px 18px;background:var(--card);border:1px solid var(--line);border-radius:12px;animation:slideIn .35s ease;transition:border-color .2s;}
+.live-item:hover{border-color:var(--line2);}
+@keyframes slideIn{from{opacity:0;transform:translateX(-8px);}to{opacity:1;transform:none;}}
+.li-flag{font-size:18px;flex-shrink:0;}
+.li-info{flex:1;min-width:0;}
+.li-name{font-size:14px;font-weight:600;color:var(--text);}
+.li-method{font-size:11px;color:var(--muted);}
+.li-time{font-size:11px;color:var(--muted);white-space:nowrap;}
+.li-amount{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--green);white-space:nowrap;}
+.li-badge{padding:3px 9px;border-radius:100px;background:rgba(0,214,143,0.1);border:1px solid rgba(0,214,143,0.2);font-size:10px;font-weight:700;letter-spacing:.5px;color:var(--green);flex-shrink:0;}
+@media(max-width:480px){
+  .live-item{padding:10px 12px;gap:8px;}
+  .li-amount{font-size:16px;}
+  .li-badge{display:none;}
+}
+
+/* ── RANKING ── */
+.rank-item{display:flex;align-items:center;gap:14px;padding:14px 18px;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;transition:all .2s;}
+.rank-item:hover{border-color:var(--line2);transform:translateX(3px);}
+.rank-n{font-family:var(--font-display);font-size:22px;font-weight:800;min-width:36px;text-align:center;}
+.rank-n.g1{color:var(--gold);}
+.rank-n.g2{color:#94A3B8;}
+.rank-n.g3{color:#B45309;}
+.rank-av{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:13px;font-weight:700;color:#fff;flex-shrink:0;}
+.rank-info{flex:1;min-width:80px;}
+.rank-name{font-size:14px;font-weight:600;color:#fff;}
+.rank-sub{font-size:11px;color:var(--muted);}
+.rank-bar-wrap{flex:2;height:4px;background:rgba(36,99,255,0.1);border-radius:2px;overflow:hidden;min-width:40px;}
+.rank-bar{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
+.rank-pct{font-size:12px;color:var(--muted);text-align:right;min-width:46px;}
+.rank-amt{font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--green);min-width:80px;text-align:right;}
+@media(max-width:600px){
+  .rank-bar-wrap{display:none;}
+  .rank-item{gap:8px;padding:10px 12px;}
+  .rank-amt{font-size:15px;min-width:68px;}
+}
+@media(max-width:380px){
+  .rank-pct{display:none;}
+  .rank-n{min-width:26px;}
+}
+
+/* ── WITHDRAWALS ── */
+.wd-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+.wd-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px 20px;text-align:center;transition:all .25s;}
+.wd-card:hover{border-color:var(--line2);transform:translateY(-3px);}
+.wd-ico{width:52px;height:52px;border-radius:14px;background:rgba(36,99,255,0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:26px;}
+.wd-name{font-family:var(--font-display);font-size:15px;font-weight:700;color:#fff;margin-bottom:6px;}
+.wd-desc{font-size:12px;color:var(--muted);line-height:1.55;font-weight:300;}
+.wd-badge{display:inline-block;margin-top:10px;padding:4px 10px;border-radius:100px;background:rgba(0,214,143,0.08);border:1px solid rgba(0,214,143,0.18);font-size:10px;font-weight:600;letter-spacing:.5px;color:var(--green);}
+.wd-trust{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:clamp(24px,4vw,44px);}
+.wd-tag{display:flex;align-items:center;gap:8px;padding:12px 20px;background:var(--surface);border:1px solid var(--line);border-radius:10px;}
+.wd-tag i{font-size:18px;}
+.wd-tag-t{font-size:13px;font-weight:600;color:#fff;}
+.wd-tag-s{font-size:11px;color:var(--muted);}
+@media(max-width:800px){.wd-grid{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:400px){.wd-grid{grid-template-columns:1fr 1fr;}}
+
+/* ── FAQ ── */
+.faq-list{max-width:720px;margin:0 auto;}
+.faq-item{border-bottom:1px solid var(--line);}
+.faq-q{display:flex;justify-content:space-between;align-items:center;padding:20px 0;cursor:pointer;font-family:var(--font-body);font-size:15px;font-weight:500;color:var(--text);transition:color .2s;gap:16px;}
+.faq-q:hover{color:var(--accent2);}
+.faq-q i{font-size:16px;color:var(--accent2);transition:transform .3s;flex-shrink:0;}
+.faq-q.open i{transform:rotate(45deg);}
+.faq-a{max-height:0;overflow:hidden;transition:max-height .35s ease;}
+.faq-a.open{max-height:400px;}
+.faq-a p{font-size:14px;color:var(--muted);line-height:1.8;padding-bottom:20px;font-weight:300;}
+@media(max-width:480px){
+  .faq-q{font-size:13px;}
+}
+
+/* ── CTA FINAL ── */
+.cta-box{background:linear-gradient(135deg,rgba(36,99,255,0.1),rgba(79,132,255,0.05));border:1px solid rgba(36,99,255,0.2);border-radius:24px;padding:clamp(40px,7vw,80px) clamp(20px,5vw,60px);text-align:center;position:relative;overflow:hidden;}
+.cta-box::before{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:500px;height:500px;background:radial-gradient(circle,rgba(36,99,255,0.08),transparent 65%);pointer-events:none;}
+.cta-box .btn-cta{font-size:15px;padding:16px 48px;margin-top:32px;}
+
+/* ── FOOTER ── */
+footer{border-top:1px solid var(--line);background:var(--ink);position:relative;overflow:hidden;}
+.footer-fib-wrap{position:relative;width:100%;height:180px;overflow:hidden;}
+#fibCanvas{position:absolute;inset:0;width:100%;height:100%;}
+.footer-content{position:relative;z-index:2;padding:clamp(24px,3vw,36px) clamp(24px,5vw,60px);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px;}
+.footer-logo{display:flex;align-items:center;gap:10px;}
+.footer-logo img{height:clamp(44px,8vw,72px);object-fit:contain;}
+.footer-logo-text{font-family:var(--font-display);font-size:18px;font-weight:800;color:#fff;letter-spacing:1px;}
+.footer-links{display:flex;gap:24px;flex-wrap:wrap;}
+.footer-links a{font-size:12px;font-weight:400;color:var(--muted);text-decoration:none;transition:color .2s;letter-spacing:.3px;}
+.footer-links a:hover{color:var(--text);}
+.footer-copy{font-size:11px;color:rgba(160,170,200,0.25);width:100%;text-align:center;padding-bottom:20px;padding-inline:24px;}
+@media(max-width:700px){
+  .footer-content{flex-direction:column;align-items:flex-start;}
+  .footer-links{justify-content:flex-start;}
+  .footer-fib-wrap{height:140px;}
+}
+
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-thumb{background:rgba(36,99,255,0.2);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<!-- Performance-light canvas background -->
+<canvas id="bgCanvas"></canvas>
+
+<!-- ── NAV ── -->
+<nav>
+  <a class="nav-logo" href="#">
+    <img src="img/logooriginal.png" alt="BX Traders" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/>
+    <span class="nav-logo-text" style="display:none">BX TRADERS</span>
+  </a>
+
+  <div class="nav-links" id="navLinks">
+    <a href="#como" data-i18n="nav.how">Cómo Funciona</a>
+    <a href="#planes" data-i18n="nav.plans">Planes</a>
+    <a href="#porque" data-i18n="nav.why">Por Qué BX</a>
+    <a href="#ranking">Ranking</a>
+    <a href="#retiros" data-i18n="nav.payouts">Retiros</a>
+    <a href="#faq">FAQ</a>
+  </div>
+
+  <div class="nav-right">
+    <!-- Language Selector -->
+    <div class="lang-selector">
+      <button class="lang-btn" id="langBtn" onclick="toggleLang()">
+        <span class="lang-flag" id="langFlag">🇦🇷</span>
+        <span id="langCode">ES</span>
+        <i class="ti ti-chevron-down" style="font-size:10px;"></i>
+      </button>
+      <div class="lang-dropdown" id="langDropdown">
+        <div class="lang-option active" onclick="setLang('es')"><span>🇦🇷</span> Español</div>
+        <div class="lang-option" onclick="setLang('en')"><span>🇺🇸</span> English</div>
+        <div class="lang-option" onclick="setLang('pt')"><span>🇧🇷</span> Português</div>
+      </div>
+    </div>
+    <a class="btn-outline" href="#planes" data-i18n="nav.login">Ingresar</a>
+    <a class="btn-cta" href="#planes" data-i18n="nav.start">Comenzar</a>
+    <button class="nav-toggle" id="navToggle"><span></span><span></span><span></span></button>
+  </div>
+</nav>
+
+<!-- ── HERO ── -->
+<section style="position:relative;z-index:1;">
+  <div class="hero">
+    <div class="hero-left">
+      <div class="hero-chip">
+        <span class="hero-chip-dot"></span>
+        <span data-i18n="hero.chip">Más de $10M pagados</span>
+      </div>
+      <h1 class="hero-h1" data-i18n-html="hero.h1">OPERA.<br/>DEMUESTRA.<br/><em>COBRA.</em></h1>
+      <p class="hero-sub" data-i18n="hero.sub">Accedé a capital simulado de hasta $200,000 USD. Sin límite de tiempo. Retiros en menos de 24 horas.</p>
+      <div class="hero-actions">
+        <a class="btn-cta" href="#planes" data-i18n="hero.cta1">Obtener mi cuenta</a>
+        <a class="btn-outline" href="#como" data-i18n="hero.cta2">Cómo funciona</a>
+      </div>
+      <div class="hero-metrics">
+        <div class="hm-item">
+          <div class="hm-val"><span>$</span>10M+</div>
+          <div class="hm-label" data-i18n="hero.m1">Total pagado</div>
+        </div>
+        <div class="hm-item">
+          <div class="hm-val"><span>50</span>K+</div>
+          <div class="hm-label" data-i18n="hero.m2">Traders activos</div>
+        </div>
+        <div class="hm-item">
+          <div class="hm-val"><span>90</span>%</div>
+          <div class="hm-label" data-i18n="hero.m3">Split ganancias</div>
+        </div>
+        <div class="hm-item">
+          <div class="hm-val"><span>24</span>h</div>
+          <div class="hm-label" data-i18n="hero.m4">Pago máximo</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-right">
+      <div id="chart3d">
+        <canvas id="chartCanvas" style="position:absolute;inset:0;width:100%;height:100%;"></canvas>
+        <div class="chart-overlay"></div>
+        <div class="chart-badge">
+          <span class="chart-badge-live"></span>
+          <span data-i18n="hero.live">LIVE P&L</span>
+        </div>
+        <div class="chart-stat">
+          <div>
+            <div class="chart-stat-val" id="chartStatVal">+$36,820</div>
+            <div class="chart-stat-sub"><i class="ti ti-trending-up" style="font-size:14px;"></i> <span>+18.4%</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── TICKER ── -->
+<div class="ticker-bar">
+  <div class="ticker-track" id="tickerTrack"></div>
+</div>
+
+<!-- ── CÓMO FUNCIONA ── -->
+<section id="como">
+  <div class="wrap section-pad">
+    <div class="header-split">
+      <div>
+        <span class="sec-eyebrow" data-i18n="how.tag">Proceso</span>
+        <h2 class="sec-h2" data-i18n-html="how.h2">Tres pasos.<br/><em>Resultados reales.</em></h2>
+      </div>
+      <p class="sec-sub" data-i18n="how.sub">Sin evaluaciones complicadas. Sin restricciones. Operá y cobrá.</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-n">01</div>
+        <div class="step-ico"><i class="ti ti-credit-card"></i></div>
+        <div class="step-title" data-i18n="how.s1t">Elegí tu plan</div>
+        <p class="step-desc" data-i18n="how.s1d">Desde $5,000 hasta $200,000 USD. Sin límite de tiempo. Una sola compra, capital real.</p>
+      </div>
+      <div class="step">
+        <div class="step-n">02</div>
+        <div class="step-ico"><i class="ti ti-chart-line"></i></div>
+        <div class="step-title" data-i18n="how.s2t">Operá con disciplina</div>
+        <p class="step-desc" data-i18n="how.s2d">Forex, índices, commodities. Noticias permitidas. Operá fines de semana sin restricciones.</p>
+      </div>
+      <div class="step">
+        <div class="step-n">03</div>
+        <div class="step-ico"><i class="ti ti-wallet"></i></div>
+        <div class="step-title" data-i18n="how.s3t">Cobrá al instante</div>
+        <p class="step-desc" data-i18n="how.s3d">USDT, Bitcoin, Pix. Procesamos en menos de 24h. El 90% de las ganancias es tuyo.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── PLANES ── -->
+<section id="planes" style="background:var(--ink2);">
+  <div class="wrap section-pad">
+    <div style="text-align:center;margin-bottom:clamp(28px,5vw,48px);">
+      <span class="sec-eyebrow" data-i18n="plans.tag">Cuentas</span>
+      <h2 class="sec-h2" data-i18n-html="plans.h2">Elegí tu <em>plan</em></h2>
+      <p class="sec-sub" style="margin:0 auto;" data-i18n="plans.sub">Sin mínimo de días. Período ilimitado. Reglas claras.</p>
+    </div>
+    <div class="plan-tabs">
+      <button class="ptab active" onclick="switchPlan(this,'instant')" data-i18n="plans.t1">Instant</button>
+      <button class="ptab" onclick="switchPlan(this,'one')" data-i18n="plans.t2">Un Paso</button>
+      <button class="ptab" onclick="switchPlan(this,'two')" data-i18n="plans.t3">Dos Pasos</button>
+    </div>
+    <div class="plans-grid" id="plans-grid"></div>
+  </div>
+</section>
+
+<!-- ── COMPARATIVA ── -->
+<section>
+  <div class="wrap section-pad">
+    <div class="header-split">
+      <div>
+        <span class="sec-eyebrow" data-i18n="cmp.tag">Comparativa</span>
+        <h2 class="sec-h2" data-i18n-html="cmp.h2">BX vs <em>el mercado</em></h2>
+      </div>
+    </div>
+    <div class="compare-wrap">
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th data-i18n="cmp.c1">Firma</th>
+            <th data-i18n="cmp.c2">Cuenta $100K</th>
+            <th data-i18n="cmp.c3">Split</th>
+            <th data-i18n="cmp.c4">Obj. Ganancia</th>
+            <th data-i18n="cmp.c5">DD Diario</th>
+            <th data-i18n="cmp.c6">Días mín.</th>
+            <th data-i18n="cmp.c7">Fondeo</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="bx">
+            <td>BX Traders ★</td>
+            <td class="g">$299</td>
+            <td class="g gold">90% ★</td>
+            <td class="g" data-i18n="cmp.na">N/A</td>
+            <td>3%</td>
+            <td class="g" data-i18n="cmp.none">Ninguno</td>
+            <td class="g" data-i18n="cmp.instant">Inmediato</td>
+          </tr>
+          <tr><td>FTMO</td><td>$499</td><td>80%</td><td>10%</td><td>5%</td><td>4 días</td><td>2 fases</td></tr>
+          <tr><td>Topstep</td><td>$349</td><td>80%</td><td>6%</td><td>3%</td><td>—</td><td>1 fase</td></tr>
+          <tr><td>FundedNext</td><td>$549</td><td>80%</td><td>10%</td><td>5%</td><td>5 días</td><td>2 fases</td></tr>
+          <tr><td>Funding Pips</td><td>$529</td><td>80%</td><td>8%</td><td>4%</td><td>5 días</td><td>2 fases</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ── WHY BX ── -->
+<section id="porque" class="why-bg">
+  <div class="wrap section-pad">
+    <div style="text-align:center;margin-bottom:clamp(32px,5vw,56px);">
+      <span class="sec-eyebrow" data-i18n="why.tag">Ventajas</span>
+      <h2 class="sec-h2" data-i18n-html="why.h2">Por qué los traders<br/><em>eligen BX</em></h2>
+    </div>
+    <div class="why-stats">
+      <div class="wstat"><div class="wstat-n"><span>$</span>10M+</div><div class="wstat-l" data-i18n="why.s1">Total pagado</div></div>
+      <div class="wstat"><div class="wstat-n"><span>50</span>K+</div><div class="wstat-l" data-i18n="why.s2">Traders activos</div></div>
+      <div class="wstat"><div class="wstat-n"><span>98</span>%</div><div class="wstat-l" data-i18n="why.s3">Tasa de pago</div></div>
+      <div class="wstat"><div class="wstat-n">&lt;<span>24</span>h</div><div class="wstat-l" data-i18n="why.s4">Tiempo de pago</div></div>
+    </div>
+    <div class="why-cards">
+      <div class="why-card">
+        <div class="wc-ico"><i class="ti ti-clock-off"></i></div>
+        <div class="wc-title" data-i18n="why.c1t">Sin Límite de Tiempo</div>
+        <p class="wc-desc" data-i18n="why.c1d">Tomá los días que necesités. Sin vencimientos ni presión. Operá a tu ritmo.</p>
+        <span class="wc-pill">✓ <span data-i18n="why.c1p">Período ilimitado</span></span>
+      </div>
+      <div class="why-card">
+        <div class="wc-ico"><i class="ti ti-trophy"></i></div>
+        <div class="wc-title" data-i18n="why.c2t">90% de Ganancias</div>
+        <p class="wc-desc" data-i18n="why.c2d">El split más competitivo. Desde el primer retiro te quedás con el 90%. Sin condiciones ocultas.</p>
+        <span class="wc-pill">✓ <span data-i18n="why.c2p">Desde el primer pago</span></span>
+      </div>
+      <div class="why-card">
+        <div class="wc-ico"><i class="ti ti-bolt"></i></div>
+        <div class="wc-title" data-i18n="why.c3t">Fondeo Instantáneo</div>
+        <p class="wc-desc" data-i18n="why.c3d">Con el plan Instant, operás capital sin evaluación previa. Cero fases, resultado inmediato.</p>
+        <span class="wc-pill">✓ <span data-i18n="why.c3p">Sin evaluación</span></span>
+      </div>
+      <div class="why-card">
+        <div class="wc-ico"><i class="ti ti-news"></i></div>
+        <div class="wc-title" data-i18n="why.c4t">Operá Noticias</div>
+        <p class="wc-desc" data-i18n="why.c4d">NFP, tasas, CPI — todo permitido. Sin restricciones artificiales en eventos de alto impacto.</p>
+        <span class="wc-pill">✓ <span data-i18n="why.c4p">100% permitido</span></span>
+      </div>
+      <div class="why-card">
+        <div class="wc-ico"><i class="ti ti-currency-bitcoin"></i></div>
+        <div class="wc-title" data-i18n="why.c5t">Pagos en Cripto</div>
+        <p class="wc-desc" data-i18n="why.c5d">USDT TRC20, Bitcoin, Pix. Pagos semanales a más de 150 países sin restricciones.</p>
+        <span class="wc-pill">✓ <span data-i18n="why.c5p">150+ países</span></span>
+      </div>
+      <div class="why-card">
+        <div class="wc-ico"><i class="ti ti-headset"></i></div>
+        <div class="wc-title" data-i18n="why.c6t">Soporte 24/7</div>
+        <p class="wc-desc" data-i18n="why.c6d">Equipo disponible todos los días. Respondemos en minutos, no en días.</p>
+        <span class="wc-pill">✓ <span data-i18n="why.c6p">Respuesta &lt;2h</span></span>
+      </div>
+    </div>
+    <div class="why-trust">
+      <div class="wtrust"><div class="wtrust-ico"><i class="ti ti-shield-check"></i></div><div><div class="wtrust-title" data-i18n="why.t1t">KYC Verificado</div><div class="wtrust-sub" data-i18n="why.t1d">Verificación segura. Datos protegidos.</div></div></div>
+      <div class="wtrust"><div class="wtrust-ico"><i class="ti ti-chart-line"></i></div><div><div class="wtrust-title" data-i18n="why.t2t">Dashboard en Vivo</div><div class="wtrust-sub" data-i18n="why.t2d">P&L, DD y estadísticas en tiempo real.</div></div></div>
+      <div class="wtrust"><div class="wtrust-ico"><i class="ti ti-world"></i></div><div><div class="wtrust-title" data-i18n="why.t3t">50+ Instrumentos</div><div class="wtrust-sub" data-i18n="why.t3d">Forex, índices, commodities, cripto.</div></div></div>
+      <div class="wtrust"><div class="wtrust-ico"><i class="ti ti-refresh"></i></div><div><div class="wtrust-title" data-i18n="why.t4t">Reset Gratuito</div><div class="wtrust-sub" data-i18n="why.t4d">20% descuento al reintentar.</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── LIVE PAYOUT FEED ── -->
+<section style="background:var(--ink2);">
+  <div class="wrap section-pad">
+    <div class="live-head">
+      <div class="live-dot"></div>
+      <div class="live-label" data-i18n="live.label">Retiros en vivo</div>
+    </div>
+    <div class="live-feed" id="live-feed"></div>
+  </div>
+</section>
+
+<!-- ── RANKING ── -->
+<section id="ranking">
+  <div class="wrap section-pad">
+    <div class="header-split">
+      <div>
+        <span class="sec-eyebrow" data-i18n="rank.tag">Leaderboard</span>
+        <h2 class="sec-h2" data-i18n-html="rank.h2">Top 10 <em>Traders</em></h2>
+      </div>
+      <p class="sec-sub" data-i18n="rank.sub">Se actualiza cada 2 días. ¿Sos el próximo?</p>
+    </div>
+    <div id="ranking-container"></div>
+  </div>
+</section>
+
+<!-- ── RETIROS ── -->
+<section id="retiros" style="background:var(--ink2);">
+  <div class="wrap section-pad">
+    <div style="text-align:center;margin-bottom:clamp(32px,5vw,56px);">
+      <span class="sec-eyebrow" data-i18n="wd.tag">Pagos</span>
+      <h2 class="sec-h2" data-i18n-html="wd.h2">Retiros <em>al instante</em></h2>
+      <p class="sec-sub" style="margin:0 auto;" data-i18n="wd.sub">Procesamos en menos de 24h. Elegí tu método.</p>
+    </div>
+    <div class="wd-grid">
+      <div class="wd-card"><div class="wd-ico">💵</div><div class="wd-name" data-i18n="wd.m1n">USD Directo</div><p class="wd-desc" data-i18n="wd.m1d">Transferencia bancaria en dólares para cuentas verificadas.</p><span class="wd-badge" data-i18n="wd.m1b">Procesado en 24h</span></div>
+      <div class="wd-card"><div class="wd-ico">₮</div><div class="wd-name">USDT TRC20</div><p class="wd-desc" data-i18n="wd.m2d">Tether sobre red TRON. Comisiones mínimas y confirmación ultra rápida.</p><span class="wd-badge" data-i18n="wd.m2b">Instantáneo</span></div>
+      <div class="wd-card"><div class="wd-ico">₿</div><div class="wd-name">Bitcoin BTC</div><p class="wd-desc" data-i18n="wd.m3d">Directo a tu wallet. Red principal sin intermediarios.</p><span class="wd-badge" data-i18n="wd.m3b">Red principal</span></div>
+      <div class="wd-card"><div class="wd-ico">🇧🇷</div><div class="wd-name">Pix Brasil</div><p class="wd-desc" data-i18n="wd.m4d">Pago inmediato al CPF o clave Pix. Sin costo adicional.</p><span class="wd-badge" data-i18n="wd.m4b">Solo Brasil</span></div>
+    </div>
+    <div class="wd-trust">
+      <div class="wd-tag"><i class="ti ti-shield-check" style="color:var(--green)"></i><div><div class="wd-tag-t" data-i18n="wd.t1">100% Seguro</div><div class="wd-tag-s" data-i18n="wd.t1s">Verificación KYC</div></div></div>
+      <div class="wd-tag"><i class="ti ti-calendar" style="color:var(--accent2)"></i><div><div class="wd-tag-t" data-i18n="wd.t2">Pagos semanales</div><div class="wd-tag-s" data-i18n="wd.t2s">Ciclos cada 7 días</div></div></div>
+      <div class="wd-tag"><i class="ti ti-percentage" style="color:var(--gold)"></i><div><div class="wd-tag-t" data-i18n="wd.t3">Hasta 90%</div><div class="wd-tag-s" data-i18n="wd.t3s">Split de ganancias</div></div></div>
+      <div class="wd-tag"><i class="ti ti-globe" style="color:#38BDF8"></i><div><div class="wd-tag-t" data-i18n="wd.t4">150+ países</div><div class="wd-tag-s" data-i18n="wd.t4s">Cobertura global</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FAQ ── -->
+<section id="faq">
+  <div class="wrap section-pad">
+    <div style="text-align:center;margin-bottom:clamp(32px,5vw,56px);">
+      <span class="sec-eyebrow" data-i18n="faq.tag">FAQ</span>
+      <h2 class="sec-h2" data-i18n-html="faq.h2">¿Tenés <em>dudas</em>?</h2>
+    </div>
+    <div class="faq-list" id="faq-list"></div>
+  </div>
+</section>
+
+<!-- ── CTA FINAL ── -->
+<section>
+  <div class="wrap" style="padding-bottom:clamp(60px,9vw,120px);">
+    <div class="cta-box">
+      <span class="sec-eyebrow" data-i18n="cta.tag">Empezá hoy</span>
+      <h2 class="sec-h2" data-i18n-html="cta.h2">¿Listo para <em>operar</em>?</h2>
+      <p class="sec-sub" style="margin:12px auto 0;max-width:420px;" data-i18n="cta.sub">Únite a más de 50,000 traders que ya confían en BX Traders.</p>
+      <br/><a class="btn-cta" href="#planes" data-i18n="cta.btn">Obtener mi cuenta ahora</a>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER con animación Fibonacci/Trading ── -->
+<footer>
+  <!-- Canvas Fibonacci Trading Animation -->
+  <div class="footer-fib-wrap">
+    <canvas id="fibCanvas"></canvas>
+  </div>
+
+  <div class="footer-content">
+    <div class="footer-logo">
+      <img src="img/logooriginal.png" alt="BX Traders" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/>
+      <span class="footer-logo-text" style="display:none">BX TRADERS</span>
+    </div>
+    <div class="footer-links">
+      <a href="#" data-i18n="footer.terms">Términos</a>
+      <a href="#" data-i18n="footer.privacy">Privacidad</a>
+      <a href="#" data-i18n="footer.support">Soporte</a>
+      <a href="#" data-i18n="footer.contact">Contacto</a>
+    </div>
+  </div>
+  <div class="footer-copy" data-i18n="footer.copy">© 2026 BX Traders. Todos los derechos reservados.</div>
+</footer>
+
+<script>
+'use strict';
+
+// ═══════════════════════════════════════════════════════
+// i18n — TRANSLATIONS
+// ═══════════════════════════════════════════════════════
+const T = {
+  es:{
+    "nav.how":"Cómo Funciona","nav.plans":"Planes","nav.why":"Por Qué BX","nav.payouts":"Retiros","nav.login":"Ingresar","nav.start":"Comenzar",
+    "hero.chip":"Más de $10M pagados","hero.h1":"OPERA.<br/>DEMUESTRA.<br/><em>COBRA.</em>",
+    "hero.sub":"Accedé a capital simulado de hasta $200,000 USD. Sin límite de tiempo. Retiros en menos de 24 horas.",
+    "hero.cta1":"Obtener mi cuenta","hero.cta2":"Cómo funciona","hero.live":"LIVE P&L",
+    "hero.m1":"Total pagado","hero.m2":"Traders activos","hero.m3":"Split ganancias","hero.m4":"Pago máximo",
+    "how.tag":"Proceso","how.h2":"Tres pasos.<br/><em>Resultados reales.</em>","how.sub":"Sin evaluaciones complicadas. Sin restricciones. Operá y cobrá.",
+    "how.s1t":"Elegí tu plan","how.s1d":"Desde $5,000 hasta $200,000 USD. Sin límite de tiempo. Una sola compra, capital real.",
+    "how.s2t":"Operá con disciplina","how.s2d":"Forex, índices, commodities. Noticias permitidas. Operá fines de semana.",
+    "how.s3t":"Cobrá al instante","how.s3d":"USDT, Bitcoin, Pix. Procesamos en menos de 24h. El 90% de las ganancias es tuyo.",
+    "plans.tag":"Cuentas","plans.h2":"Elegí tu <em>plan</em>","plans.sub":"Sin mínimo de días. Período ilimitado. Reglas claras.",
+    "plans.t1":"Instant","plans.t2":"Un Paso","plans.t3":"Dos Pasos",
+    "cmp.tag":"Comparativa","cmp.h2":"BX vs <em>el mercado</em>","cmp.c1":"Firma","cmp.c2":"Cuenta $100K","cmp.c3":"Split","cmp.c4":"Obj. Ganancia","cmp.c5":"DD Diario","cmp.c6":"Días mín.","cmp.c7":"Fondeo","cmp.na":"N/A","cmp.none":"Ninguno","cmp.instant":"Inmediato",
+    "why.tag":"Ventajas","why.h2":"Por qué los traders<br/><em>eligen BX</em>",
+    "why.s1":"Total pagado","why.s2":"Traders activos","why.s3":"Tasa de pago","why.s4":"Tiempo de pago",
+    "why.c1t":"Sin Límite de Tiempo","why.c1d":"Tomá los días que necesités. Sin vencimientos ni presión.","why.c1p":"Período ilimitado",
+    "why.c2t":"90% de Ganancias","why.c2d":"El split más competitivo. Desde el primer retiro, 90% para vos.","why.c2p":"Desde el primer pago",
+    "why.c3t":"Fondeo Instantáneo","why.c3d":"Plan Instant: operás capital sin evaluación previa. Cero fases.","why.c3p":"Sin evaluación",
+    "why.c4t":"Operá Noticias","why.c4d":"NFP, tasas, CPI — todo permitido. Sin restricciones artificiales.","why.c4p":"100% permitido",
+    "why.c5t":"Pagos en Cripto","why.c5d":"USDT TRC20, Bitcoin, Pix. Pagos semanales a más de 150 países.","why.c5p":"150+ países",
+    "why.c6t":"Soporte 24/7","why.c6d":"Equipo disponible todos los días. Respondemos en minutos.","why.c6p":"Respuesta <2h",
+    "why.t1t":"KYC Verificado","why.t1d":"Verificación segura. Datos protegidos.","why.t2t":"Dashboard en Vivo","why.t2d":"P&L, DD y estadísticas en tiempo real.",
+    "why.t3t":"50+ Instrumentos","why.t3d":"Forex, índices, commodities, cripto.","why.t4t":"Reset Gratuito","why.t4d":"20% descuento al reintentar.",
+    "live.label":"Retiros en vivo",
+    "rank.tag":"Leaderboard","rank.h2":"Top 10 <em>Traders</em>","rank.sub":"Se actualiza cada 2 días. ¿Sos el próximo?",
+    "wd.tag":"Pagos","wd.h2":"Retiros <em>al instante</em>","wd.sub":"Procesamos en menos de 24h. Elegí tu método.",
+    "wd.m1n":"USD Directo","wd.m1d":"Transferencia bancaria en dólares para cuentas verificadas.","wd.m1b":"Procesado en 24h",
+    "wd.m2d":"Tether sobre red TRON. Comisiones mínimas y confirmación ultra rápida.","wd.m2b":"Instantáneo",
+    "wd.m3d":"Directo a tu wallet. Red principal sin intermediarios.","wd.m3b":"Red principal",
+    "wd.m4d":"Pago inmediato al CPF o clave Pix. Sin costo adicional.","wd.m4b":"Solo Brasil",
+    "wd.t1":"100% Seguro","wd.t1s":"Verificación KYC","wd.t2":"Pagos semanales","wd.t2s":"Ciclos cada 7 días","wd.t3":"Hasta 90%","wd.t3s":"Split de ganancias","wd.t4":"150+ países","wd.t4s":"Cobertura global",
+    "faq.tag":"FAQ","faq.h2":"¿Tenés <em>dudas</em>?",
+    "cta.tag":"Empezá hoy","cta.h2":"¿Listo para <em>operar</em>?","cta.sub":"Únite a más de 50,000 traders que ya confían en BX Traders.","cta.btn":"Obtener mi cuenta ahora",
+    "footer.terms":"Términos","footer.privacy":"Privacidad","footer.support":"Soporte","footer.contact":"Contacto","footer.copy":"© 2026 BX Traders. Todos los derechos reservados.",
+    "plans.obj":"Objetivo","plans.dd":"DD diario","plans.ddt":"DD total","plans.days":"Días mín.","plans.split":"Split","plans.fund":"Fondeo","plans.none":"Ninguno","plans.imm":"Inmediato","plans.start":"Comenzar",
+    "faq.q1":"¿Qué es BX Traders?","faq.a1":"BX Traders es una firma de prop trading que te da capital simulado para operar. Seguís nuestras reglas de riesgo y recibís hasta el 90% de las ganancias.",
+    "faq.q2":"¿Cuánto tiempo tengo para el desafío?","faq.a2":"No hay límite de tiempo. Tomá los días que necesités sin presión de vencimiento.",
+    "faq.q3":"¿Puedo operar noticias?","faq.a3":"Sí, sin restricciones. NFP, decisiones de tasas, CPI — todo está permitido.",
+    "faq.q4":"¿Cómo y cuándo cobro?","faq.a4":"Pagos semanales. USDT TRC20, Bitcoin, USD directo o Pix. Procesamos en menos de 24h.",
+    "faq.q5":"¿Hay costo si no paso el desafío?","faq.a5":"Solo el costo inicial. Podés reintentar con 20% de descuento.",
+    "faq.q6":"¿Qué instrumentos puedo operar?","faq.a6":"Más de 50 pares forex, índices (NAS100, SP500, DAX), commodities y criptomonedas seleccionadas.",
+  },
+  en:{
+    "nav.how":"How It Works","nav.plans":"Plans","nav.why":"Why BX","nav.payouts":"Payouts","nav.login":"Login","nav.start":"Get Started",
+    "hero.chip":"Over $10M paid out","hero.h1":"TRADE.<br/>PROVE IT.<br/><em>GET PAID.</em>",
+    "hero.sub":"Access simulated capital up to $200,000 USD. No time limits. Withdrawals in under 24 hours.",
+    "hero.cta1":"Get my account","hero.cta2":"How it works","hero.live":"LIVE P&L",
+    "hero.m1":"Total paid","hero.m2":"Active traders","hero.m3":"Profit split","hero.m4":"Max payout",
+    "how.tag":"Process","how.h2":"Three steps.<br/><em>Real results.</em>","how.sub":"No complex evaluations. No restrictions. Trade and get paid.",
+    "how.s1t":"Choose your plan","how.s1d":"From $5,000 to $200,000 USD. No time limit. One purchase, real capital.",
+    "how.s2t":"Trade with discipline","how.s2d":"Forex, indices, commodities. News trading allowed. Trade weekends freely.",
+    "how.s3t":"Get paid instantly","how.s3d":"USDT, Bitcoin, Pix. Processed in under 24h. 90% of profits are yours.",
+    "plans.tag":"Accounts","plans.h2":"Choose your <em>plan</em>","plans.sub":"No minimum days. Unlimited period. Clear rules.",
+    "plans.t1":"Instant","plans.t2":"One Step","plans.t3":"Two Steps",
+    "cmp.tag":"Compare","cmp.h2":"BX vs <em>the market</em>","cmp.c1":"Firm","cmp.c2":"$100K Account","cmp.c3":"Split","cmp.c4":"Profit Target","cmp.c5":"Daily DD","cmp.c6":"Min Days","cmp.c7":"Funding","cmp.na":"N/A","cmp.none":"None","cmp.instant":"Instant",
+    "why.tag":"Advantages","why.h2":"Why traders<br/><em>choose BX</em>",
+    "why.s1":"Total paid","why.s2":"Active traders","why.s3":"Payout rate","why.s4":"Payout time",
+    "why.c1t":"No Time Limit","why.c1d":"Take as many days as you need. No deadlines, no pressure.","why.c1p":"Unlimited period",
+    "why.c2t":"90% Profit Split","why.c2d":"The most competitive split. From day one you keep 90%. No hidden conditions.","why.c2p":"From first payment",
+    "why.c3t":"Instant Funding","why.c3d":"Instant plan: trade capital without evaluation. Zero phases.","why.c3p":"No evaluation",
+    "why.c4t":"Trade News","why.c4d":"NFP, rates, CPI — all allowed. No artificial restrictions.","why.c4p":"100% allowed",
+    "why.c5t":"Crypto Payouts","why.c5d":"USDT TRC20, Bitcoin, Pix. Weekly payouts to 150+ countries.","why.c5p":"150+ countries",
+    "why.c6t":"24/7 Support","why.c6d":"Team available every day. We respond in minutes.","why.c6p":"Response <2h",
+    "why.t1t":"KYC Verified","why.t1d":"Secure verification. Data protected.","why.t2t":"Live Dashboard","why.t2d":"Real-time P&L, DD and stats.",
+    "why.t3t":"50+ Instruments","why.t3d":"Forex, indices, commodities, crypto.","why.t4t":"Free Reset","why.t4d":"20% discount to retry.",
+    "live.label":"Live withdrawals",
+    "rank.tag":"Leaderboard","rank.h2":"Top 10 <em>Traders</em>","rank.sub":"Updated every 2 days. Are you next?",
+    "wd.tag":"Payouts","wd.h2":"Withdrawals <em>instantly</em>","wd.sub":"Processed in under 24h. Choose your method.",
+    "wd.m1n":"USD Direct","wd.m1d":"Direct bank transfer in US dollars for verified accounts.","wd.m1b":"Processed in 24h",
+    "wd.m2d":"Tether on TRON network. Minimal fees and ultra-fast confirmation.","wd.m2b":"Instant",
+    "wd.m3d":"Directly to your wallet. Main Bitcoin network.","wd.m3b":"Main network",
+    "wd.m4d":"Immediate payment to CPF or Pix key. No extra cost.","wd.m4b":"Brazil only",
+    "wd.t1":"100% Secure","wd.t1s":"KYC Verification","wd.t2":"Weekly payouts","wd.t2s":"Cycles every 7 days","wd.t3":"Up to 90%","wd.t3s":"Profit split","wd.t4":"150+ countries","wd.t4s":"Global coverage",
+    "faq.tag":"FAQ","faq.h2":"Got <em>questions</em>?",
+    "cta.tag":"Start today","cta.h2":"Ready to <em>trade</em>?","cta.sub":"Join over 50,000 traders who already trust BX Traders.","cta.btn":"Get my account now",
+    "footer.terms":"Terms","footer.privacy":"Privacy","footer.support":"Support","footer.contact":"Contact","footer.copy":"© 2026 BX Traders. All rights reserved.",
+    "plans.obj":"Target","plans.dd":"Daily DD","plans.ddt":"Total DD","plans.days":"Min days","plans.split":"Split","plans.fund":"Funding","plans.none":"None","plans.imm":"Instant","plans.start":"Get Started",
+    "faq.q1":"What is BX Traders?","faq.a1":"BX Traders is a prop trading firm that gives you simulated capital. Follow our risk rules and receive up to 90% of your profits.",
+    "faq.q2":"How long do I have for the challenge?","faq.a2":"No time limit. Take as many days as you need with no expiration pressure.",
+    "faq.q3":"Can I trade news?","faq.a3":"Yes, unrestricted. NFP, rate decisions, CPI — all allowed.",
+    "faq.q4":"How and when do I get paid?","faq.a4":"Weekly payments via USDT TRC20, Bitcoin, direct USD or Pix. Processed in under 24h.",
+    "faq.q5":"What if I fail the challenge?","faq.a5":"Only the initial cost. You can retry with a 20% discount.",
+    "faq.q6":"What instruments can I trade?","faq.a6":"50+ forex pairs, indices (NAS100, SP500, DAX), commodities and selected cryptos.",
+  },
+  pt:{
+    "nav.how":"Como Funciona","nav.plans":"Planos","nav.why":"Por Que BX","nav.payouts":"Saques","nav.login":"Entrar","nav.start":"Começar",
+    "hero.chip":"Mais de $10M pagos","hero.h1":"OPERE.<br/>COMPROVE.<br/><em>RECEBA.</em>",
+    "hero.sub":"Acesse capital simulado de até $200.000 USD. Sem limite de tempo. Saques em menos de 24 horas.",
+    "hero.cta1":"Obter minha conta","hero.cta2":"Como funciona","hero.live":"P&L AO VIVO",
+    "hero.m1":"Total pago","hero.m2":"Traders ativos","hero.m3":"Divisão lucros","hero.m4":"Pagamento máx.",
+    "how.tag":"Processo","how.h2":"Três passos.<br/><em>Resultados reais.</em>","how.sub":"Sem avaliações complicadas. Sem restrições. Opere e receba.",
+    "how.s1t":"Escolha seu plano","how.s1d":"De $5.000 a $200.000 USD. Sem limite de tempo. Uma compra, capital real.",
+    "how.s2t":"Opere com disciplina","how.s2d":"Forex, índices, commodities. Notícias permitidas. Opere fins de semana.",
+    "how.s3t":"Receba na hora","how.s3d":"USDT, Bitcoin, Pix. Processamos em menos de 24h. 90% dos lucros são seus.",
+    "plans.tag":"Contas","plans.h2":"Escolha seu <em>plano</em>","plans.sub":"Sem mínimo de dias. Período ilimitado. Regras claras.",
+    "plans.t1":"Instant","plans.t2":"Um Passo","plans.t3":"Dois Passos",
+    "cmp.tag":"Comparativo","cmp.h2":"BX vs <em>o mercado</em>","cmp.c1":"Empresa","cmp.c2":"Conta $100K","cmp.c3":"Divisão","cmp.c4":"Obj. Lucro","cmp.c5":"DD Diário","cmp.c6":"Dias mín.","cmp.c7":"Financiamento","cmp.na":"N/A","cmp.none":"Nenhum","cmp.instant":"Imediato",
+    "why.tag":"Vantagens","why.h2":"Por que traders<br/><em>escolhem BX</em>",
+    "why.s1":"Total pago","why.s2":"Traders ativos","why.s3":"Taxa de pagamento","why.s4":"Tempo de pagamento",
+    "why.c1t":"Sem Limite de Tempo","why.c1d":"Leve o tempo que precisar. Sem prazos, sem pressão.","why.c1p":"Período ilimitado",
+    "why.c2t":"90% dos Lucros","why.c2d":"A divisão mais competitiva. Desde o primeiro saque, 90% para você.","why.c2p":"Desde o primeiro pagamento",
+    "why.c3t":"Financiamento Imediato","why.c3d":"Plano Instant: opere capital sem avaliação prévia. Zero fases.","why.c3p":"Sem avaliação",
+    "why.c4t":"Opere Notícias","why.c4d":"NFP, taxas, CPI — tudo permitido. Sem restrições artificiais.","why.c4p":"100% permitido",
+    "why.c5t":"Pagamentos em Cripto","why.c5d":"USDT TRC20, Bitcoin, Pix. Pagamentos semanais para 150+ países.","why.c5p":"150+ países",
+    "why.c6t":"Suporte 24/7","why.c6d":"Equipe disponível todos os dias. Respondemos em minutos.","why.c6p":"Resposta <2h",
+    "why.t1t":"KYC Verificado","why.t1d":"Verificação segura. Dados protegidos.","why.t2t":"Dashboard ao Vivo","why.t2d":"P&L, DD e estatísticas em tempo real.",
+    "why.t3t":"50+ Instrumentos","why.t3d":"Forex, índices, commodities, cripto.","why.t4t":"Reset Gratuito","why.t4d":"20% de desconto para tentar novamente.",
+    "live.label":"Saques ao vivo",
+    "rank.tag":"Leaderboard","rank.h2":"Top 10 <em>Traders</em>","rank.sub":"Atualizado a cada 2 dias. Você é o próximo?",
+    "wd.tag":"Pagamentos","wd.h2":"Saques <em>na hora</em>","wd.sub":"Processamos em menos de 24h. Escolha seu método.",
+    "wd.m1n":"USD Direto","wd.m1d":"Transferência bancária em dólares para contas verificadas.","wd.m1b":"Processado em 24h",
+    "wd.m2d":"Tether na rede TRON. Taxas mínimas e confirmação ultra rápida.","wd.m2b":"Instantâneo",
+    "wd.m3d":"Direto para sua wallet. Rede principal do Bitcoin.","wd.m3b":"Rede principal",
+    "wd.m4d":"Pagamento imediato ao CPF ou chave Pix. Sem custo adicional.","wd.m4b":"Apenas Brasil",
+    "wd.t1":"100% Seguro","wd.t1s":"Verificação KYC","wd.t2":"Pagamentos semanais","wd.t2s":"Ciclos a cada 7 dias","wd.t3":"Até 90%","wd.t3s":"Divisão de lucros","wd.t4":"150+ países","wd.t4s":"Cobertura global",
+    "faq.tag":"FAQ","faq.h2":"Tem <em>dúvidas</em>?",
+    "cta.tag":"Comece hoje","cta.h2":"Pronto para <em>operar</em>?","cta.sub":"Junte-se a mais de 50.000 traders que já confiam na BX Traders.","cta.btn":"Obter minha conta agora",
+    "footer.terms":"Termos","footer.privacy":"Privacidade","footer.support":"Suporte","footer.contact":"Contato","footer.copy":"© 2026 BX Traders. Todos os direitos reservados.",
+    "plans.obj":"Objetivo","plans.dd":"DD diário","plans.ddt":"DD total","plans.days":"Dias mín.","plans.split":"Divisão","plans.fund":"Financiamento","plans.none":"Nenhum","plans.imm":"Imediato","plans.start":"Começar",
+    "faq.q1":"O que é BX Traders?","faq.a1":"BX Traders é uma firma de prop trading que fornece capital simulado para operar. Siga nossas regras de risco e receba até 90% dos lucros.",
+    "faq.q2":"Quanto tempo tenho para o desafio?","faq.a2":"Sem limite de tempo. Leve quantos dias precisar sem pressão de prazo.",
+    "faq.q3":"Posso operar notícias?","faq.a3":"Sim, sem restrições. NFP, decisões de taxa, IPC — tudo permitido.",
+    "faq.q4":"Como e quando recebo?","faq.a4":"Pagamentos semanais via USDT TRC20, Bitcoin, USD ou Pix. Processamos em menos de 24h.",
+    "faq.q5":"E se eu falhar no desafio?","faq.a5":"Apenas o custo inicial. Pode tentar novamente com 20% de desconto.",
+    "faq.q6":"Quais instrumentos posso operar?","faq.a6":"Mais de 50 pares forex, índices (NAS100, SP500, DAX), commodities e criptomoedas.",
+  }
+};
+
+let currentLang = 'es';
+function t(key){ return T[currentLang][key] || T.es[key] || key; }
+function applyTranslations(){
+  document.documentElement.lang = currentLang;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    const v = t(k);
+    if(v) el.textContent = v;
+  });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => {
+    const k = el.getAttribute('data-i18n-html');
+    const v = t(k);
+    if(v) el.innerHTML = v;
+  });
+  buildFAQ();
+  buildPlans(currentPlanType);
+}
+function setLang(lang){
+  currentLang = lang;
+  const map = {es:['🇦🇷','ES'],en:['🇺🇸','EN'],pt:['🇧🇷','PT']};
+  document.getElementById('langFlag').textContent = map[lang][0];
+  document.getElementById('langCode').textContent = map[lang][1];
+  document.querySelectorAll('.lang-option').forEach(o => o.classList.remove('active'));
+  document.querySelector(`.lang-option[onclick="setLang('${lang}')"]`).classList.add('active');
+  closeLang();
+  applyTranslations();
+}
+function toggleLang(){ document.getElementById('langDropdown').classList.toggle('open'); }
+function closeLang(){ document.getElementById('langDropdown').classList.remove('open'); }
+document.addEventListener('click',e=>{ if(!e.target.closest('.lang-selector')) closeLang(); });
+
+// ── MOBILE NAV ──
+const navToggle = document.getElementById('navToggle');
+const navLinks = document.getElementById('navLinks');
+navToggle.addEventListener('click', () => {
+  navToggle.classList.toggle('open');
+  navLinks.classList.toggle('open');
+});
+navLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+  navToggle.classList.remove('open');
+  navLinks.classList.remove('open');
+}));
+
+// ── BG CANVAS ──
+(function(){
+  const c = document.getElementById('bgCanvas');
+  const cx = c.getContext('2d');
+  let W, H, pts = [], raf;
+  let lastT = 0;
+  const FPS = 30;
+  const FRAME = 1000/FPS;
+  function resize(){
+    W = c.width = window.innerWidth;
+    H = c.height = window.innerHeight;
+    pts = [];
+    const N = Math.min(120, Math.floor(W*H/12000));
+    for(let i=0;i<N;i++) pts.push({
+      x:Math.random()*W, y:Math.random()*H,
+      vx:(Math.random()-.5)*.25, vy:(Math.random()-.5)*.25,
+      r:Math.random()*1.2+.3, a:Math.random()*.4+.05
+    });
+  }
+  function draw(ts){
+    raf = requestAnimationFrame(draw);
+    if(ts - lastT < FRAME) return;
+    lastT = ts;
+    cx.clearRect(0,0,W,H);
+    pts.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if(p.x<0) p.x=W; if(p.x>W) p.x=0;
+      if(p.y<0) p.y=H; if(p.y>H) p.y=0;
+      cx.beginPath();
+      cx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      cx.fillStyle=`rgba(100,150,255,${p.a})`;
+      cx.fill();
+    });
+  }
+  resize();
+  window.addEventListener('resize', resize, {passive:true});
+  raf = requestAnimationFrame(draw);
+})();
+
+// ── 3D CHART CANVAS ──
+(function(){
+  const c = document.getElementById('chartCanvas');
+  const cx = c.getContext('2d');
+  let W, H, data=[], frame=0;
+  function resize(){
+    const box = c.parentElement.getBoundingClientRect();
+    W = c.width = box.width * window.devicePixelRatio;
+    H = c.height = box.height * window.devicePixelRatio;
+    c.style.width = box.width+'px';
+    c.style.height = box.height+'px';
+  }
+  function genData(n){
+    const d=[];
+    let v=100;
+    for(let i=0;i<n;i++){
+      const trend = .15;
+      const noise = (Math.random()-.45)*2.5;
+      v = Math.max(60, Math.min(200, v+trend+noise));
+      d.push(v);
+    }
+    return d;
+  }
+  function draw(){
+    requestAnimationFrame(draw);
+    frame++;
+    if(frame%2!==0) return;
+    if(!W) return;
+    cx.clearRect(0,0,W,H);
+    const pts = 80;
+    if(data.length < pts+5) data = genData(pts+20);
+    if(frame%4===0) {
+      const last = data[data.length-1];
+      const noise = (Math.random()-.44)*2.2 + .12;
+      data.push(Math.max(60,Math.min(200,last+noise)));
+      if(data.length > pts+40) data.shift();
+    }
+    const slice = data.slice(-pts);
+    const minV = Math.min(...slice);
+    const maxV = Math.max(...slice);
+    const range = maxV - minV || 1;
+    const pad = {l:40,r:20,t:60,b:40};
+    const cw = W-pad.l-pad.r;
+    const ch = H-pad.t-pad.b;
+    const px = (i) => pad.l + (i/(pts-1))*cw;
+    const py = (v) => pad.t + (1-(v-minV)/range)*ch;
+    cx.strokeStyle = 'rgba(36,99,255,0.08)';
+    cx.lineWidth = 1;
+    for(let i=0;i<4;i++){
+      const y = pad.t + (i/3)*ch;
+      cx.beginPath(); cx.moveTo(pad.l,y); cx.lineTo(W-pad.r,y); cx.stroke();
+    }
+    const grd = cx.createLinearGradient(0,pad.t,0,H);
+    grd.addColorStop(0,'rgba(36,99,255,0.3)');
+    grd.addColorStop(.7,'rgba(36,99,255,0.05)');
+    grd.addColorStop(1,'rgba(36,99,255,0)');
+    cx.beginPath();
+    cx.moveTo(px(0),py(slice[0]));
+    for(let i=1;i<pts;i++){
+      cx.bezierCurveTo(px(i-.5),py(slice[i-1]),px(i-.5),py(slice[i]),px(i),py(slice[i]));
+    }
+    cx.lineTo(px(pts-1),H);
+    cx.lineTo(px(0),H);
+    cx.closePath();
+    cx.fillStyle = grd;
+    cx.fill();
+    cx.beginPath();
+    cx.moveTo(px(0),py(slice[0]));
+    for(let i=1;i<pts;i++){
+      cx.bezierCurveTo(px(i-.5),py(slice[i-1]),px(i-.5),py(slice[i]),px(i),py(slice[i]));
+    }
+    cx.strokeStyle = 'rgba(79,132,255,0.9)';
+    cx.lineWidth = 2*window.devicePixelRatio;
+    cx.lineJoin = 'round';
+    cx.stroke();
+    cx.save();
+    cx.filter = `blur(${4*window.devicePixelRatio}px)`;
+    cx.beginPath();
+    cx.moveTo(px(0),py(slice[0]));
+    for(let i=1;i<pts;i++){
+      cx.bezierCurveTo(px(i-.5),py(slice[i-1]),px(i-.5),py(slice[i]),px(i),py(slice[i]));
+    }
+    cx.strokeStyle = 'rgba(36,99,255,0.5)';
+    cx.lineWidth = 4*window.devicePixelRatio;
+    cx.stroke();
+    cx.restore();
+    const ex = px(pts-1);
+    const ey = py(slice[pts-1]);
+    cx.beginPath();
+    cx.arc(ex,ey,5*window.devicePixelRatio,0,Math.PI*2);
+    cx.fillStyle='#fff';
+    cx.fill();
+    cx.beginPath();
+    cx.arc(ex,ey,9*window.devicePixelRatio,0,Math.PI*2);
+    cx.fillStyle='rgba(36,99,255,0.25)';
+    cx.fill();
+    cx.fillStyle='rgba(160,180,220,0.4)';
+    cx.font=`${11*window.devicePixelRatio}px DM Sans`;
+    cx.textAlign='right';
+    for(let i=0;i<=3;i++){
+      const v = minV + (i/3)*range;
+      cx.fillText('$'+v.toFixed(0)+'K', pad.l-6, py(v)+4*window.devicePixelRatio);
+    }
+    const pct = ((slice[pts-1]-slice[0])/slice[0]*100).toFixed(1);
+    const val = (slice[pts-1]*184).toFixed(0);
+    document.getElementById('chartStatVal').textContent = `+$${Number(val).toLocaleString()}`;
+    document.querySelector('.chart-stat-sub span').textContent = `+${pct}%`;
+  }
+  const ro = new ResizeObserver(resize);
+  ro.observe(c.parentElement);
+  resize();
+  draw();
+})();
+
+// ── TICKER ──
+const tickerData = [
+  {flag:"🇦🇷",name:"Carlos M.",method:"USDT TRC20",amt:"$4,820"},
+  {flag:"🇧🇷",name:"Rafael S.",method:"Pix",amt:"$2,300"},
+  {flag:"🇺🇸",name:"James K.",method:"Bitcoin",amt:"$18,500"},
+  {flag:"🇲🇽",name:"Luis T.",method:"USDT TRC20",amt:"$6,240"},
+  {flag:"🇨🇴",name:"Andrés P.",method:"USDT",amt:"$3,100"},
+  {flag:"🇪🇸",name:"Sergio V.",method:"Bitcoin",amt:"$9,760"},
+  {flag:"🇧🇷",name:"Thiago R.",method:"Pix",amt:"$5,080"},
+  {flag:"🇦🇷",name:"Matías G.",method:"USDT TRC20",amt:"$7,420"},
+  {flag:"🇵🇪",name:"Diego F.",method:"USDT",amt:"$1,900"},
+  {flag:"🇨🇱",name:"Valentina M.",method:"Bitcoin",amt:"$12,300"},
+  {flag:"🇩🇪",name:"Felix W.",method:"USDT",amt:"$8,900"},
+  {flag:"🇵🇹",name:"João A.",method:"Pix",amt:"$3,450"},
+];
+(function(){
+  const track = document.getElementById('tickerTrack');
+  const all = [...tickerData,...tickerData];
+  track.innerHTML = all.map(d=>`
+    <div class="ticker-item">
+      <span class="ticker-flag">${d.flag}</span>
+      <span class="ticker-name">${d.name}</span>
+      <span class="ticker-amount">${d.amt}</span>
+      <span class="ticker-sep">•</span>
+    </div>
+  `).join('');
+})();
+
+// ── PLANS ──
+let currentPlanType = 'instant';
+const planData = {
+  instant:[
+    {tier:'Starter',price:'89',cap:'$10,000',pop:false},
+    {tier:'Pro',price:'249',cap:'$50,000',pop:true},
+    {tier:'Elite',price:'549',cap:'$200,000',pop:false},
+  ],
+  one:[
+    {tier:'Starter',price:'69',cap:'$10,000',obj:'8%',pop:false},
+    {tier:'Pro',price:'199',cap:'$50,000',obj:'8%',pop:true},
+    {tier:'Elite',price:'449',cap:'$200,000',obj:'8%',pop:false},
+  ],
+  two:[
+    {tier:'Starter',price:'49',cap:'$10,000',obj1:'8%',obj2:'5%',pop:false},
+    {tier:'Pro',price:'149',cap:'$50,000',obj1:'8%',obj2:'5%',pop:true},
+    {tier:'Elite',price:'349',cap:'$200,000',obj1:'8%',obj2:'5%',pop:false},
+  ]
+};
+function buildPlans(type){
+  const g = document.getElementById('plans-grid');
+  const pl = planData[type];
+  const tn = t;
+  g.innerHTML = pl.map(p=>{
+    let rows = '';
+    if(type==='two'){
+      rows += `<div class="plan-row"><span class="plan-row-label">${tn('plans.obj')} F1</span><span class="plan-row-val">${p.obj1}</span></div>`;
+      rows += `<div class="plan-row"><span class="plan-row-label">${tn('plans.obj')} F2</span><span class="plan-row-val">${p.obj2}</span></div>`;
+    } else if(type==='one'){
+      rows += `<div class="plan-row"><span class="plan-row-label">${tn('plans.obj')}</span><span class="plan-row-val">${p.obj}</span></div>`;
+    } else {
+      rows += `<div class="plan-row"><span class="plan-row-label">${tn('plans.obj')}</span><span class="plan-row-val g">N/A</span></div>`;
+    }
+    rows += `<div class="plan-row"><span class="plan-row-label">${tn('plans.dd')}</span><span class="plan-row-val">3%</span></div>`;
+    rows += `<div class="plan-row"><span class="plan-row-label">${tn('plans.ddt')}</span><span class="plan-row-val">5%</span></div>`;
+    rows += `<div class="plan-row"><span class="plan-row-label">${tn('plans.days')}</span><span class="plan-row-val g">${tn('plans.none')}</span></div>`;
+    rows += `<div class="plan-row"><span class="plan-row-label">${tn('plans.split')}</span><span class="plan-row-val g">90%</span></div>`;
+    rows += `<div class="plan-row"><span class="plan-row-label">${tn('plans.fund')}</span><span class="plan-row-val g">${type==='instant'?tn('plans.imm'):type==='one'?'1 fase':'2 fases'}</span></div>`;
+    return `
+      <div class="plan-card${p.pop?' featured':''}">
+        ${p.pop?`<div class="plan-pop">★ TOP</div>`:''}
+        <div class="plan-head">
+          <div class="plan-tier">${p.tier}</div>
+          <div class="plan-price">
+            <span class="plan-price-cur">$</span>
+            <span class="plan-price-amt">${p.price}</span>
+          </div>
+          <div class="plan-cap">${tn('plans.fund')}: ${p.cap} USD</div>
+        </div>
+        <div class="plan-body">${rows}</div>
+        <div class="plan-foot"><button class="plan-btn">${tn('plans.start')}</button></div>
+      </div>`;
+  }).join('');
+}
+function switchPlan(btn,type){
+  currentPlanType = type;
+  document.querySelectorAll('.ptab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  buildPlans(type);
+}
+
+// ── LIVE FEED ──
+const livePool = [
+  {flag:"🇦🇷",name:"Nicolás B.",method:"USDT TRC20",amt:"$2,340"},
+  {flag:"🇧🇷",name:"Gabriel O.",method:"Pix",amt:"$4,120"},
+  {flag:"🇺🇸",name:"Tyler M.",method:"Bitcoin",amt:"$11,800"},
+  {flag:"🇲🇽",name:"José R.",method:"USDT",amt:"$3,650"},
+  {flag:"🇨🇴",name:"Camila T.",method:"USDT TRC20",amt:"$1,980"},
+  {flag:"🇦🇷",name:"Pablo S.",method:"USDT",amt:"$6,400"},
+  {flag:"🇪🇸",name:"Álvaro N.",method:"Bitcoin",amt:"$8,250"},
+  {flag:"🇨🇱",name:"Fernanda V.",method:"USDT TRC20",amt:"$5,100"},
+  {flag:"🇧🇷",name:"Lucas P.",method:"Pix",amt:"$2,780"},
+  {flag:"🇺🇸",name:"Nathan R.",method:"Bitcoin",amt:"$14,600"},
+  {flag:"🇦🇷",name:"Sofía H.",method:"USDT",amt:"$3,200"},
+  {flag:"🇵🇪",name:"Rodrigo C.",method:"USDT TRC20",amt:"$2,050"},
+  {flag:"🇩🇪",name:"Lena K.",method:"USDT",amt:"$7,900"},
+  {flag:"🇲🇽",name:"Diego A.",method:"USDT TRC20",amt:"$4,550"},
+  {flag:"🇻🇪",name:"Alejandro G.",method:"Bitcoin",amt:"$9,300"},
+  {flag:"🇵🇾",name:"Laura M.",method:"USDT TRC20",amt:"$2,400"},
+  {flag:"🇺🇾",name:"Martín E.",method:"USDT",amt:"$3,800"},
+  {flag:"🇪🇸",name:"Carlos D.",method:"Bitcoin",amt:"$6,750"},
+  {flag:"🇧🇷",name:"Ana B.",method:"Pix",amt:"$1,920"},
+  {flag:"🇨🇴",name:"Sebastián L.",method:"USDT",amt:"$4,300"},
+];
+const liveTimes = ["hace 1 min","hace 3 min","hace 7 min","hace 11 min","hace 16 min"];
+let liveUsed = [];
+function getLiveItems(n){
+  if(liveUsed.length + n > livePool.length) liveUsed = [];
+  const avail = livePool.map((v,i)=>({v,i})).filter(x=>!liveUsed.includes(x.i));
+  const picked=[];
+  for(let i=0;i<n&&avail.length;i++){
+    const ri = Math.floor(Math.random()*avail.length);
+    picked.push(avail[ri].v);
+    liveUsed.push(avail[ri].i);
+    avail.splice(ri,1);
+  }
+  return picked;
+}
+function renderLive(){
+  const feed = document.getElementById('live-feed');
+  const items = getLiveItems(5);
+  feed.innerHTML = items.map((d,i)=>`
+    <div class="live-item" style="animation-delay:${i*60}ms">
+      <span class="li-flag">${d.flag}</span>
+      <div class="li-info"><div class="li-name">${d.name}</div><div class="li-method">${d.method}</div></div>
+      <div class="li-time">${liveTimes[i]}</div>
+      <div class="li-amount">${d.amt}</div>
+      <span class="li-badge">PAID</span>
+    </div>`).join('');
+}
+renderLive();
+setInterval(renderLive, 60000);
+
+// ── RANKING ──
+const rankingPeriods = [
+  [{rank:1,init:"CM",bg:"linear-gradient(135deg,#78350F,#F59E0B)",name:"Carlos M.",country:"🇦🇷",account:"$200K",ops:34,pct:18.4,amount:"$36,800"},
+   {rank:2,init:"SR",bg:"linear-gradient(135deg,#1E3A5F,#3B82F6)",name:"Sofia R.",country:"🇧🇷",account:"$100K",ops:28,pct:14.2,amount:"$14,200"},
+   {rank:3,init:"JK",bg:"linear-gradient(135deg,#4C1D2F,#BE185D)",name:"James K.",country:"🇺🇸",account:"$200K",ops:41,pct:12.8,amount:"$25,600"},
+   {rank:4,init:"LT",bg:"linear-gradient(135deg,#1E3A5F,#1E40AF)",name:"Luis T.",country:"🇲🇽",account:"$50K",ops:19,pct:11.1,amount:"$5,550"},
+   {rank:5,init:"VM",bg:"linear-gradient(135deg,#064E3B,#10B981)",name:"Valentina M.",country:"🇨🇱",account:"$100K",ops:22,pct:9.7,amount:"$9,700"},
+   {rank:6,init:"AP",bg:"linear-gradient(135deg,#3B1F6F,#7C3AED)",name:"Andrés P.",country:"🇨🇴",account:"$50K",ops:17,pct:8.3,amount:"$4,150"},
+   {rank:7,init:"TS",bg:"linear-gradient(135deg,#1E3A5F,#0EA5E9)",name:"Thiago S.",country:"🇧🇷",account:"$100K",ops:31,pct:7.9,amount:"$7,900"},
+   {rank:8,init:"DG",bg:"linear-gradient(135deg,#374151,#6B7280)",name:"Diego G.",country:"🇦🇷",account:"$50K",ops:14,pct:7.2,amount:"$3,600"},
+   {rank:9,init:"FW",bg:"linear-gradient(135deg,#1A3A1A,#16A34A)",name:"Felix W.",country:"🇩🇪",account:"$200K",ops:26,pct:6.8,amount:"$13,600"},
+   {rank:10,init:"MC",bg:"linear-gradient(135deg,#3B1F1F,#DC2626)",name:"Marco C.",country:"🇮🇹",account:"$100K",ops:20,pct:6.1,amount:"$6,100"}],
+];
+
+function getCurrentPeriod(){ return Math.floor(Date.now()/(2*86400000))%rankingPeriods.length; }
+function renderRanking(){
+  const d = rankingPeriods[getCurrentPeriod()];
+  const c = document.getElementById('ranking-container');
+  const nc=['g1','g2','g3'];
+  c.innerHTML = d.map((r,i)=>`
+    <div class="rank-item">
+      <div class="rank-n ${nc[i]||''}">${r.rank}</div>
+      <div class="rank-av" style="background:${r.bg}">${r.init}</div>
+      <div class="rank-info">
+        <div class="rank-name">${r.name} ${r.country}</div>
+        <div class="rank-sub">${r.account} · ${r.ops} ops</div>
+      </div>
+      <div class="rank-bar-wrap"><div class="rank-bar" style="width:${Math.round(100-i*8)}%"></div></div>
+      <div class="rank-pct">+${r.pct}%</div>
+      <div class="rank-amt">${r.amount}</div>
+    </div>`).join('');
+}
+renderRanking();
+
+// ── FAQ ──
+function buildFAQ(){
+  const list = document.getElementById('faq-list');
+  const faqs=[1,2,3,4,5,6].map(n=>({q:t(`faq.q${n}`),a:t(`faq.a${n}`)}));
+  list.innerHTML = faqs.map((f,i)=>`
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">${f.q}<i class="ti ti-plus"></i></div>
+      <div class="faq-a"><p>${f.a}</p></div>
+    </div>`).join('');
+}
+function toggleFaq(el){
+  const a=el.nextElementSibling;
+  const open=a.classList.contains('open');
+  document.querySelectorAll('.faq-a').forEach(x=>x.classList.remove('open'));
+  document.querySelectorAll('.faq-q').forEach(x=>x.classList.remove('open'));
+  if(!open){a.classList.add('open');el.classList.add('open');}
+}
+
+// ── NAV SCROLL HIGHLIGHT ──
+const allSections = document.querySelectorAll('section[id]');
+let scrollTick = false;
+window.addEventListener('scroll',()=>{
+  if(scrollTick) return;
+  scrollTick = true;
+  requestAnimationFrame(()=>{
+    const y=window.scrollY+80;
+    allSections.forEach(s=>{
+      if(y>=s.offsetTop&&y<s.offsetTop+s.offsetHeight){
+        document.querySelectorAll('.nav-links a').forEach(a=>a.style.color='');
+        const a=document.querySelector(`.nav-links a[href="#${s.id}"]`);
+        if(a) a.style.color='var(--accent2)';
+      }
+    });
+    scrollTick=false;
+  });
+},{passive:true});
+
+// ═══════════════════════════════════════════════════════
+// FOOTER FIBONACCI / TRADING ANIMATION
+// ═══════════════════════════════════════════════════════
+(function(){
+  const c = document.getElementById('fibCanvas');
+  const cx = c.getContext('2d');
+  let W, H, frame = 0, lastT = 0;
+  const FPS = 40;
+  const FRAME = 1000/FPS;
+
+  // Fibonacci retracement levels (0.236, 0.382, 0.5, 0.618, 0.786, 1.0)
+  const fibLevels = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1.0];
+
+  // Price candle data — will be animated
+  let candles = [];
+  let animOffset = 0;
+
+  function resize(){
+    const box = c.parentElement.getBoundingClientRect();
+    W = c.width = box.width * (window.devicePixelRatio || 1);
+    H = c.height = box.height * (window.devicePixelRatio || 1);
+    c.style.width = box.width + 'px';
+    c.style.height = box.height + 'px';
+    generateCandles();
+  }
+
+  function generateCandles(){
+    candles = [];
+    const n = Math.floor(W / (10 * (window.devicePixelRatio || 1))) + 4;
+    let price = 50 + Math.random() * 20;
+    for(let i = 0; i < n; i++){
+      const open = price;
+      const change = (Math.random() - 0.46) * 8;
+      const close = Math.max(10, Math.min(90, price + change));
+      const high = Math.max(open, close) + Math.random() * 3;
+      const low = Math.min(open, close) - Math.random() * 3;
+      candles.push({ open, close, high, low });
+      price = close;
+    }
+  }
+
+  // Compute swing high and low for fib calculation
+  function getSwing(){
+    const prices = candles.map(c => c.close);
+    const swingHigh = Math.max(...prices);
+    const swingLow = Math.min(...prices);
+    return { swingHigh, swingLow };
+  }
+
+  function priceToY(price, minP, maxP){
+    const pad = H * 0.08;
+    return H - pad - ((price - minP) / (maxP - minP)) * (H - 2 * pad);
+  }
+
+  function draw(ts){
+    requestAnimationFrame(draw);
+    if(ts - lastT < FRAME) return;
+    lastT = ts;
+    frame++;
+
+    // Animate: slowly add new candle price drift
+    if(frame % 6 === 0){
+      const last = candles[candles.length - 1];
+      const change = (Math.random() - 0.46) * 6;
+      const newClose = Math.max(8, Math.min(92, last.close + change));
+      const newOpen = last.close;
+      const high = Math.max(newOpen, newClose) + Math.random() * 2.5;
+      const low = Math.min(newOpen, newClose) - Math.random() * 2.5;
+      candles.push({ open: newOpen, close: newClose, high, low });
+      candles.shift();
+    }
+
+    cx.clearRect(0, 0, W, H);
+
+    const dpr = window.devicePixelRatio || 1;
+    const candleW = Math.max(4 * dpr, (W / candles.length) * 0.55);
+    const gap = W / candles.length;
+
+    const allPrices = candles.flatMap(c => [c.high, c.low]);
+    const minP = Math.min(...allPrices) - 2;
+    const maxP = Math.max(...allPrices) + 2;
+
+    // ── FIBONACCI RETRACEMENT LINES ──
+    const { swingHigh, swingLow } = getSwing();
+    const fibRange = swingHigh - swingLow;
+
+    fibLevels.forEach((level, idx) => {
+      const price = swingLow + fibRange * level;
+      const y = priceToY(price, minP, maxP);
+
+      // Color: blue for support levels, red for resistance
+      const isResistance = level >= 0.5;
+      const baseColor = isResistance ? '229,62,62' : '79,132,255';
+      const alpha = level === 0.618 || level === 0.382 ? 0.55 : 0.22;
+
+      // Dashed line
+      cx.save();
+      cx.setLineDash([6 * dpr, 4 * dpr]);
+      cx.strokeStyle = `rgba(${baseColor},${alpha})`;
+      cx.lineWidth = (level === 0.618 || level === 0.382 ? 1.5 : 0.8) * dpr;
+      cx.beginPath();
+      cx.moveTo(0, y);
+      cx.lineTo(W, y);
+      cx.stroke();
+      cx.setLineDash([]);
+      cx.restore();
+
+      // Label on right
+      const labelText = (level === 0   ? '0%' :
+                         level === 1.0  ? '100%' :
+                         (level * 100).toFixed(1) + '%');
+      const labelAlpha = level === 0.618 || level === 0.382 ? 0.85 : 0.45;
+      cx.fillStyle = `rgba(${baseColor},${labelAlpha})`;
+      cx.font = `${Math.round(10 * dpr)}px "DM Sans", sans-serif`;
+      cx.textAlign = 'right';
+      cx.fillText(labelText, W - 6 * dpr, y - 3 * dpr);
+    });
+
+    // ── GOLDEN RATIO ARC (animated) ──
+    const arcPhase = (frame * 0.003) % (Math.PI * 2);
+    const arcCX = W * 0.15;
+    const arcCY = H * 0.85;
+    const maxR = Math.min(W, H) * 0.9;
+    // Golden spiral approximation: concentric quarter-arcs
+    const phi = 1.618;
+    let r = maxR * 0.04;
+    const spiralAlpha = 0.12 + 0.06 * Math.sin(arcPhase);
+    cx.save();
+    cx.strokeStyle = `rgba(79,132,255,${spiralAlpha})`;
+    cx.lineWidth = 0.8 * dpr;
+    for(let i = 0; i < 6 && r < maxR; i++){
+      const startAngle = (i % 2 === 0) ? 0 : Math.PI;
+      const endAngle = (i % 2 === 0) ? -Math.PI / 2 : Math.PI / 2;
+      cx.beginPath();
+      cx.arc(arcCX, arcCY, r, startAngle - arcPhase * 0.2, endAngle - arcPhase * 0.2);
+      cx.stroke();
+      r *= phi;
+    }
+    cx.restore();
+
+    // ── CANDLES ──
+    candles.forEach((cnd, i) => {
+      const x = i * gap + gap / 2;
+      const openY = priceToY(cnd.open, minP, maxP);
+      const closeY = priceToY(cnd.close, minP, maxP);
+      const highY = priceToY(cnd.high, minP, maxP);
+      const lowY = priceToY(cnd.low, minP, maxP);
+      const isBull = cnd.close >= cnd.open;
+      const bodyAlpha = 0.75;
+      const color = isBull ? `rgba(0,214,143,${bodyAlpha})` : `rgba(229,62,62,${bodyAlpha})`;
+
+      // Wick
+      cx.strokeStyle = isBull ? `rgba(0,214,143,0.5)` : `rgba(229,62,62,0.5)`;
+      cx.lineWidth = dpr;
+      cx.beginPath();
+      cx.moveTo(x, highY);
+      cx.lineTo(x, lowY);
+      cx.stroke();
+
+      // Body
+      const bodyTop = Math.min(openY, closeY);
+      const bodyH = Math.max(1 * dpr, Math.abs(closeY - openY));
+      cx.fillStyle = color;
+      cx.fillRect(x - candleW / 2, bodyTop, candleW, bodyH);
+    });
+
+    // ── MOVING AVERAGE LINE (simple EMA visual) ──
+    const emaData = [];
+    let ema = candles[0].close;
+    const k = 2 / (14 + 1);
+    candles.forEach(cnd => {
+      ema = cnd.close * k + ema * (1 - k);
+      emaData.push(ema);
+    });
+    cx.beginPath();
+    cx.strokeStyle = 'rgba(255,188,46,0.55)';
+    cx.lineWidth = 1.5 * dpr;
+    cx.lineJoin = 'round';
+    emaData.forEach((v, i) => {
+      const x = i * gap + gap / 2;
+      const y = priceToY(v, minP, maxP);
+      i === 0 ? cx.moveTo(x, y) : cx.lineTo(x, y);
+    });
+    cx.stroke();
+
+    // ── GRADIENT OVERLAY (fade edges) ──
+    const fadeL = cx.createLinearGradient(0, 0, W * 0.12, 0);
+    fadeL.addColorStop(0, 'rgba(11,12,16,0.95)');
+    fadeL.addColorStop(1, 'rgba(11,12,16,0)');
+    cx.fillStyle = fadeL;
+    cx.fillRect(0, 0, W * 0.12, H);
+
+    const fadeR = cx.createLinearGradient(W * 0.82, 0, W, 0);
+    fadeR.addColorStop(0, 'rgba(11,12,16,0)');
+    fadeR.addColorStop(1, 'rgba(11,12,16,0.9)');
+    cx.fillStyle = fadeR;
+    cx.fillRect(W * 0.82, 0, W * 0.18, H);
+
+    const fadeT = cx.createLinearGradient(0, 0, 0, H * 0.2);
+    fadeT.addColorStop(0, 'rgba(11,12,16,0.7)');
+    fadeT.addColorStop(1, 'rgba(11,12,16,0)');
+    cx.fillStyle = fadeT;
+    cx.fillRect(0, 0, W, H * 0.2);
+
+    const fadeB = cx.createLinearGradient(0, H * 0.8, 0, H);
+    fadeB.addColorStop(0, 'rgba(11,12,16,0)');
+    fadeB.addColorStop(1, 'rgba(11,12,16,0.85)');
+    cx.fillStyle = fadeB;
+    cx.fillRect(0, H * 0.8, W, H * 0.2);
+  }
+
+  const ro = new ResizeObserver(resize);
+  ro.observe(c.parentElement);
+  resize();
+  requestAnimationFrame(draw);
+})();
+
+// ── INIT ──
+buildPlans('instant');
+buildFAQ();
+applyTranslations();
+</script>
+</body>
+</html>
